@@ -1,42 +1,32 @@
-# Memory Allocator
+# First-fit memory allocator
 
-A minimal first-fit memory allocator in C++ that hands out chunks from a single fixed buffer. Learning exercise, not a drop-in `malloc`.
+The example manages 1,024 bytes. Each allocation takes the first free span that fits and splits off the unused suffix. Freeing a block joins it with any free neighbors, so a later request can use the combined space.
 
-## What it does
+## Try the fragmentation case
 
-`SimpleAllocator` grabs one `char[]` buffer up front (1024 bytes in `main`) and tracks it as a list of `Block` records (offset, size, free flag). `allocate` scans the block list for the first free block big enough and returns a pointer into the buffer. `deallocate` finds the block by offset and flips it back to free. Every call prints what happened.
+Allocate 320, 384 and 320 bytes. Free the two outer blocks. There are now 640 bytes free, but the largest gap is only 320 bytes. A request for 512 bytes fails until the middle block is also released.
 
-The point is to show the mechanics of a bump/first-fit arena: raw buffer, offset bookkeeping, and pointer arithmetic (`memory + offset` on the way out, `(char*)ptr - memory` on the way back).
-
-## Scope and known limitations
-
-This is a demo, and the code says so in its own comments. Two things are stubbed out:
-
-- **No block splitting.** When a free block is larger than the request, the code computes the leftover block but never inserts it into the vector. So the remaining space is lost - one allocation effectively claims the whole matching block.
-- **No coalescing.** `deallocate` marks a block free but doesn't merge adjacent free blocks (the "Merge logic would go here" comment).
-
-Because of the missing split, the buffer behaves as if it holds one block at a time. Running `main` produces:
-
-```
-Allocated 100 bytes at offset 0
-Allocation failed.
-Freed memory at offset 0
-Allocated 50 bytes at offset 0
-```
-
-The second allocation fails because the first took the only block, and the third succeeds only after the first is freed. That's the honest behavior, not a bug to be surprised by - it's what this version implements.
-
-## Build & run
-
-Standard C++, no dependencies beyond the STL.
+## Run locally
 
 ```sh
-g++ -std=c++17 main.cpp -o main
+c++ -std=c++17 main.cpp -o main
 ./main
+c++ -std=c++17 test.cc -o allocator-test
+./allocator-test
 ```
 
-The `.replit` config compiles the same way (`g++ -std=c++17 ... -o main`, then `./main`).
+The example allocates 100 bytes at offset 0 and 200 at offset 100. Releasing the first block lets a 50-byte allocation reuse offset 0. After the live blocks are released, a single allocation can take the entire arena.
 
-## Where to take it next
+## Browser build
 
-If you want a working allocator, the two edits are: actually insert the split-off block into `blocks` after resizing the current one, and in `deallocate` merge with neighboring free blocks. Those two changes turn this from a walkthrough into a usable first-fit arena.
+The same header drives the native executable and the browser visualization. With Zig 0.13.0 available, run the following from this directory.
+
+```sh
+sh build-wasm.sh allocator.wasm
+```
+
+The WebAssembly interface exposes offsets and block metadata. A failed allocation returns −1. The module imports no host functions. Each fresh instance starts with an empty arena.
+
+## Limits
+
+The constructor accepts a size of 1 to 1,024 bytes. Invalid sizes leave the arena empty. The implementation reserves space for one metadata entry per possible byte, uses a linear search and offers byte alignment only. It is a single-threaded teaching example. A released pointer must never be reused, even when a new allocation happens to reuse the same address.

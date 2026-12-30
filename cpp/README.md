@@ -47,7 +47,7 @@ Most are menu-driven and read from stdin, so just follow the prompts.
 
 | Project | What it does |
 | --- | --- |
-| [memory-allocator](expert/memory-allocator) | A `SimpleAllocator` over a raw `char[]` buffer with a block list and first-fit `allocate`/`deallocate`. Block splitting and free-block merging are stubbed out - it demonstrates the idea, not a working allocator. |
+| [memory-allocator](expert/memory-allocator) | A `SimpleAllocator` over a raw `char[]` buffer with a block list and first-fit `allocate`/`deallocate`. Splits large blocks, merges adjacent free spans and builds for native C++ or WebAssembly. |
 | [trading-simulator](expert/trading-simulator) | Toy market of three stocks with random price drift; buy shares against a cash balance and view your portfolio. |
 
 ## Scope
